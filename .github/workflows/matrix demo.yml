@@ -1,7 +1,7 @@
 name: Matrix Demo
 on: workflow_dispatch
 jobs:
-  build:
+  frontend-build:
     continue-on-error: true
     strategy:
       matrix:
@@ -23,5 +23,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install Dependencies
         run: npm ci
+        working-directory: frontend
       - name: Build Project
         run: npm run build
+        working-directory: frontend
