@@ -32,7 +32,7 @@ jobs:
           if-no-files-found: warn
 
   frontend-build:
-    needs: frontend-unit-test
+    needs: frontend-lint-test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
