@@ -1,4 +1,4 @@
-name: Deploy Todo App on AWS
+name: 01 Deploy Todo App on AWS
 
 # Run this yaml file when we have push on main branch
 on:

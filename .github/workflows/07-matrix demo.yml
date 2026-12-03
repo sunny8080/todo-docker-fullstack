@@ -1,4 +1,4 @@
-name: Matrix Demo
+name: 07 Matrix Demo
 on: workflow_dispatch
 jobs:
   frontend-build:

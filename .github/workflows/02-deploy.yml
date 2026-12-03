@@ -1,4 +1,4 @@
-name: Dummy Deploy
+name: 02 Dummy Deploy
 
 on:
   push:

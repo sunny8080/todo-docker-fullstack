@@ -1,4 +1,4 @@
-name: Frontend Deploy (use reusable)
+name: 06 Frontend Deploy (use reusable)
 on: workflow_dispatch
 jobs:
   frontend-lint-test:
@@ -58,7 +58,7 @@ jobs:
 
   frontend-deploy:
     needs: [frontend-build]
-    uses: ./.github/workflows/frontend-reusable-deploy.yml
+    uses: ./.github/workflows/05-frontend-reusable-deploy.yml
     with:
       artifact-name: frontend-dist
     # secrets:

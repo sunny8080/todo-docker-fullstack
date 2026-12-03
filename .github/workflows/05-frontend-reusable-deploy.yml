@@ -1,4 +1,4 @@
-name: Frontend Reusable Deploy
+name: 05 Frontend Reusable Deploy
 on:
   workflow_call:
     inputs:
