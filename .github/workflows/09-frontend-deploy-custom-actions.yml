@@ -1,0 +1,95 @@
+name: 09 frontend Deploy Custom Actions
+on: workflow_dispatch
+jobs:
+  frontend-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Frontend Dependencies
+        id: frontend-deps
+        uses: ./.github/actions/frontend-install-dep-composite-action
+        with:
+          caching: 'true'
+      - name: Check Cache Status
+        run: |
+          echo "Cache restored: ${{ steps.frontend-deps.outputs.used-cache }}"
+
+      - name: Lint Code
+        run: npm run lint
+        working-directory: frontend
+
+  frontend-unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Frontend Dependencies
+        id: frontend-deps
+        uses: ./.github/actions/frontend-install-dep-composite-action
+        with:
+          caching: 'true'
+      - name: Check Cache Status
+        run: |
+          echo "Cache restored: ${{ steps.frontend-deps.outputs.used-cache }}"
+
+      - name: Unit test Code
+        id: run-tests
+        run: npm run test
+        working-directory: frontend
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-unit-test-report
+          path: frontend/frontend-unit-test-report.json
+          if-no-files-found: warn
+
+  frontend-build:
+    needs: frontend-unit-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install Frontend Dependencies
+        id: frontend-deps
+        uses: ./.github/actions/frontend-install-dep-composite-action
+        with:
+          caching: 'false'
+      - name: Check Cache Status
+        run: |
+          echo "Cache restored: ${{ steps.frontend-deps.outputs.used-cache }}"
+
+      - name: Build website
+        id: build-website
+        run: npm run build
+        working-directory: frontend
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  frontend-deploy:
+    needs: frontend-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+      - name: Get deployment details
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit ID: ${{ github.sha }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Event name: ${{ github.event_name }}"
+      - name: Output contents
+        run: ls
+      - name: Dummy frontend deploy
+        run: echo "Deploying..." # currently dummy
