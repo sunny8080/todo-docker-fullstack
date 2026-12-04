@@ -93,7 +93,7 @@ jobs:
         run: ls
       - name: Deploy site
         id: frontend-deploy
-        uses: ./.github/actions/09-frontend-deploy-custom-actions
+        uses: ./.github/actions/deploy-s3-javascript-action
         with:
           bucket: todo-frontend-sunny
           dist-folder: ./dist
