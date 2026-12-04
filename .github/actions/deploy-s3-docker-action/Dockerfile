@@ -1,4 +1,4 @@
-FROM amazon/aws-cli:2
+FROM amazon/aws-cli:latest
 
 COPY entrypoint.sh /entrypoint.sh
 
