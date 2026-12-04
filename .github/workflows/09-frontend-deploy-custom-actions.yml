@@ -78,18 +78,26 @@ jobs:
   frontend-deploy:
     needs: frontend-build
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
       - name: Get build artifacts
         uses: actions/download-artifact@v8
         with:
           name: frontend-dist
-      - name: Get deployment details
-        run: |
-          echo "Branch: ${{ github.ref_name }}"
-          echo "Commit ID: ${{ github.sha }}"
-          echo "Actor: ${{ github.actor }}"
-          echo "Event name: ${{ github.event_name }}"
+          path: ./dist
       - name: Output contents
         run: ls
-      - name: Dummy frontend deploy
-        run: echo "Deploying..." # currently dummy
+      - name: Deploy site
+        id: frontend-deploy
+        uses: ./.github/actions/09-frontend-deploy-custom-actions
+        with:
+          bucket: todo-frontend-sunny
+          dist-folder: ./dist
+          bucket-region: ap-southeast-2
+      - name: Output live url
+        run: |
+          echo "Live URL : ${{ steps.frontend-deploy.outputs.website-url }}"
