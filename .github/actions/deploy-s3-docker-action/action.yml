@@ -22,7 +22,7 @@ outputs:
 runs:
   using: docker
   image: Dockerfile
-  args:
-    - ${{ inputs.bucket }}
-    - ${{ inputs.bucket-region }}
-    - ${{ inputs.dist-folder }}
+  # args:
+  #   - ${{ inputs.bucket }}
+  #   - ${{ inputs.bucket-region }}
+  #   - ${{ inputs.dist-folder }}
