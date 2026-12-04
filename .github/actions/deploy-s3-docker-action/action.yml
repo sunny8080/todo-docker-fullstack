@@ -1,0 +1,28 @@
+name: Deploy to AWS S3 using Docker action
+description: Deploy a static website to an AWS S3 bucket
+
+inputs:
+  bucket:
+    description: The S3 bucket name
+    required: true
+
+  bucket-region:
+    description: The AWS region of the S3 bucket
+    required: false
+    default: ap-southeast-2
+
+  dist-folder:
+    description: The folder containing the deployable files
+    required: true
+
+outputs:
+  website-url:
+    description: The URL of the deployed website
+
+runs:
+  using: docker
+  image: Dockerfile
+  args:
+    - ${{ inputs.bucket }}
+    - ${{ inputs.bucket-region }}
+    - ${{ inputs.dist-folder }}
