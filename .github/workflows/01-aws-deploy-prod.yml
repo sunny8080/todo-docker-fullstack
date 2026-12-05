@@ -151,6 +151,12 @@ jobs:
             echo "Validating Docker Compose..."
             docker compose config -q
 
+            # remove existing running container (not needed, here needed to keep both approach of deployment)
+            docker stop todo-frontend
+            docker stop todo-backend
+            docker rm todo-frontend
+            docker rm todo-backend
+
             echo "Building and starting containers..."
             docker compose up -d --build --remove-orphans
 
