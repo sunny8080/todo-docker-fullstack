@@ -106,7 +106,7 @@ export default function App() {
           <h1 id="page-title">
             Make room
             <br />
-            for <em>what matters.</em>
+            for <em>what matters the most.</em>
           </h1>
           <p className="intro">A little progress, one task at a time.</p>
         </header>
