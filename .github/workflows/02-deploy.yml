@@ -52,7 +52,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install Dependencies
         if: ${{ !inputs.shouldUseCacheAction  }}
-        run: npm ci
+        run: npm ci --prefer-offline
         working-directory: frontend
 
       - name: Setup node using action
@@ -78,7 +78,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install Dependencies
         if: ${{ !inputs.shouldUseCacheAction  }}
-        run: npm ci
+        run: npm ci --prefer-offline
         working-directory: frontend
 
       - name: Setup node using action
@@ -114,7 +114,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install Dependencies
         if: ${{ !inputs.shouldUseCacheAction  }}
-        run: npm ci
+        run: npm ci --prefer-offline
         working-directory: frontend
 
       - name: Setup node using action
