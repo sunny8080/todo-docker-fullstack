@@ -1,0 +1,19 @@
+# This compose dockerfile will be used for production deploy purpose
+services:
+  frontend:
+    image: ghcr.io/sunny8080/todo-frontend:${IMAGE_TAG}
+    container_name: todo-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/sunny8080/todo-backend:${IMAGE_TAG}
+    container_name: todo-backend
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped
