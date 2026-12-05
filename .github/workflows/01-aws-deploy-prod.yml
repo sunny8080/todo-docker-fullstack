@@ -1,0 +1,158 @@
+name: 01 Deploy to AWS EC2 (PROD)
+
+# Run this workflow if we want to deploy to AWS using, git pull on EC2 approach
+# Approach 1: GitHub Actions → SSH → EC2 → Git pull → Docker Compose
+on:
+  # push:
+  #   branches:
+  #     - main
+  #   paths-ignore:
+  #     - 'README.md'
+  #     - '**/README.md'
+  workflow_dispatch:
+
+# prevent concurrent runs in the same deployment group
+concurrency:
+  group: todo-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  frontend-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Frontend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: frontend
+      - name: Lint Code
+        run: npm run lint
+        working-directory: frontend
+
+  frontend-unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Frontend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: frontend
+      - name: Unit test Code
+        id: run-tests
+        run: npm run test
+        working-directory: frontend
+      - name: Upload unit test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-unit-test-report
+          path: frontend/frontend-unit-test-report.json
+          if-no-files-found: warn
+
+  backend-api-test:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PORT: 3000
+      MONGO_URI: mongodb://127.0.0.1:27017/todo_app
+      CLIENT_ORIGIN: http://localhost:5173
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Backend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: backend
+      - name: Run API tests
+        run: npm run test
+        working-directory: backend
+      - name: Upload Playwright Report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-api-test-report
+          path: backend/playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Deploy it to aws
+  aws-deploy:
+    name: Deploy to AWS EC2
+    needs:
+      - frontend-lint
+      - frontend-unit-test
+      - backend-api-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy vis SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SSH_KEY }}
+          envs: DEPLOY_SHA, DEPLOY_BRANCH
+          script: |
+            set -e # stops if something fails
+            echo "Starting deployment..."
+
+            cd /home/ubuntu/todo-app
+            pwd
+
+            # echo "Pulling latest code..."
+            # git pull --ff-only origin main
+
+            echo "Deploying branch: $DEPLOY_BRANCH"
+            echo "Deploying commit: $DEPLOY_SHA"
+
+            # Fetch latest remote references
+            git fetch origin
+
+            # Verify the tested commit exists locally in EC2
+            git cat-file -e "${DEPLOY_SHA}^{commit}"
+
+            # Checkout the exact tested commit in detach mode
+            git checkout --detach "$DEPLOY_SHA"
+
+            echo "Validating Docker Compose..."
+            docker compose config -q
+
+            echo "Building and starting containers..."
+            docker compose up -d --build --remove-orphans
+
+            echo "Deployment completed successfully!"
+            docker compose ps
