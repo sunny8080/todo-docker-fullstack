@@ -12,7 +12,7 @@ cp .env.sample .env
 npm run dev
 ```
 
-The sample `.env` uses MongoDB at `mongodb://127.0.0.1:27017/todo_app` and sets the API port to `5000`. The API health endpoint is <http://localhost:5000/api/health>. Configure the frontend's `VITE_BED_URL` to the same API origin and set `CLIENT_ORIGIN` to the frontend origin.
+The sample uses MongoDB at `mongodb://127.0.0.1:27017/todo_app`, API port `3000`, and frontend origin `http://localhost:5173`. The health endpoint is <http://localhost:3000/api/health>.
 
 ## Run in development with Docker Compose
 
@@ -22,20 +22,11 @@ From the repository root:
 docker compose -f docker-compose.dev.yml up --build -d
 ```
 
-Compose runs the API on <http://localhost:3000> and connects it to the MongoDB service at `mongodb://database:27017/todo_app`. The database is persisted in a named Docker volume. Use `docker compose -f docker-compose.dev.yml down` to stop the stack; add `-v` to remove the database volume as well.
+Compose serves the API at <http://localhost:3000> and connects it to MongoDB at `mongodb://database:27017/todo_app`. The database uses a named volume. Stop the stack with `docker compose -f docker-compose.dev.yml down`; add `-v` to remove the volume.
 
-## Build and run the production image
+## Production image
 
-The production image uses `npm start` and does not include development dependencies. Create a private `.env.prod` file in this directory with at least `MONGO_URI`, `PORT=3000`, and `CLIENT_ORIGIN`. Do not commit database credentials.
-
-Copy .env file and update env vars:
-
-```sh
-cp .env.sample .env
-nano .env
-```
-
-Build and run docker container:
+The production image runs `npm start` and excludes development dependencies. Supply `MONGO_URI`, `PORT=3000`, and `CLIENT_ORIGIN` at runtime; the image does not contain database credentials. To run it directly, create a private `.env.prod` file with those settings, then:
 
 ```sh
 docker build -t todo-backend .
@@ -45,7 +36,7 @@ docker run --rm --name todo-backend \
   todo-backend
 ```
 
-The backend listens on port `3000` in the container. `MONGO_URI` is provided when the container starts; it is not baked into the image. For the full production stack, use `docker compose up --build -d` from the repository root.
+For AWS deployment instructions, including the GHCR image workflow and EC2 configuration, see the root [README](../README.md). The complete production Compose stack uses `backend/.env` for runtime configuration.
 
 ## API routes
 
