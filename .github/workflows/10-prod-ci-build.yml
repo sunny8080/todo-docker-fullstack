@@ -1,4 +1,4 @@
-name: 01 Deploy to AWS EC2 (PROD)
+name: 10 CI build ( PROD )
 
 # Run this workflow to build and push docker image on container registry (here using github's GHCR)
 # Approach 2: GitHub Actions → Build Docker Image → push image to registry -> pull the image using CD pipelines into AWS EC2 -> run pulled images in EC2
