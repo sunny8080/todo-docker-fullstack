@@ -1,13 +1,13 @@
 name: 02 Dummy Deploy
 
 on:
-  push:
-    # branches:
-    #   - main
-    #   - release-*
-    paths-ignore:
-      - 'README.md'
-      - '**/README.md'
+  # push:
+  #   branches:
+  #     - main
+  #     - release-*
+  #   paths-ignore:
+  #     - 'README.md'
+  #     - '**/README.md'
   workflow_dispatch:
 
 jobs:
