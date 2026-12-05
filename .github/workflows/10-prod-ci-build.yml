@@ -1,0 +1,180 @@
+name: 01 Deploy to AWS EC2 (PROD)
+
+# Run this workflow to build and push docker image on container registry (here using github's GHCR)
+# Approach 2: GitHub Actions → Build Docker Image → push image to registry -> pull the image using CD pipelines into AWS EC2 -> run pulled images in EC2
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - '**/README.md'
+  workflow_dispatch:
+
+# prevent concurrent runs in the same deployment group
+concurrency:
+  group: todo-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  frontend-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Frontend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: frontend
+      - name: Lint Code
+        run: npm run lint
+        working-directory: frontend
+
+  frontend-unit-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Frontend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: frontend
+      - name: Unit test Code
+        id: run-tests
+        run: npm run test
+        working-directory: frontend
+      - name: Upload unit test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-unit-test-report
+          path: frontend/frontend-unit-test-report.json
+          if-no-files-found: warn
+
+  backend-api-test:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PORT: 3000
+      MONGO_URI: mongodb://127.0.0.1:27017/todo_app
+      CLIENT_ORIGIN: http://localhost:5173
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Backend Node and caches
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install Dependencies
+        run: npm ci --prefer-offline
+        working-directory: backend
+      - name: Run API tests
+        run: npm run test
+        working-directory: backend
+      - name: Upload Playwright Report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-api-test-report
+          path: backend/playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
+
+  build-images:
+    name: Build and Push Docker Images
+    needs:
+      - frontend-lint
+      - frontend-unit-test
+      - backend-api-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Docker Buildx ( enhanced Docker build tool )
+        uses: docker/setup-buildx-action@v4
+      - name: Build and Push Frontend Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          build-args: |
+            VITE_BED_URL=${{ vars.VITE_BED_URL }}
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/todo-frontend:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build and Push Backend Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/todo-backend:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Display Deployment Information
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "======================================"
+          echo "       DOCKER IMAGE BUILD SUCCESS"
+          echo "======================================"
+
+          echo "Branch: $BRANCH_NAME"
+          echo "Commit SHA: $IMAGE_TAG"
+          echo "Frontend: ghcr.io/$IMAGE_OWNER/todo-frontend:$IMAGE_TAG"
+          echo "Backend:  ghcr.io/$IMAGE_OWNER/todo-backend:$IMAGE_TAG"
+
+          echo ""
+          echo "Use this IMAGE_TAG in the CD pipeline:"
+          echo "$IMAGE_TAG"
+
+          # Add deployment information to GitHub Actions Summary
+          {
+            echo "## Docker Images Published"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Commit SHA | \`$IMAGE_TAG\` |"
+            echo "| Frontend | \`ghcr.io/$IMAGE_OWNER/todo-frontend:$IMAGE_TAG\` |"
+            echo "| Backend | \`ghcr.io/$IMAGE_OWNER/todo-backend:$IMAGE_TAG\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
