@@ -1,4 +1,4 @@
-name: 01 Deploy to AWS EC2 (PROD)
+name: 01 Deploy to AWS EC2 ( PROD )
 
 # Run this workflow if we want to deploy to AWS using, git pull on EC2 approach
 # Approach 1: GitHub Actions → SSH → EC2 → Git pull → Docker Compose

@@ -135,7 +135,7 @@ jobs:
         with:
           context: ./frontend
           build-args: |
-            VITE_BED_URL=${{ vars.VITE_BED_URL }}
+            VITE_BED_URL=${{ secrets.VITE_BED_URL }}
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/todo-frontend:${{ github.sha }}
           cache-from: type=gha
