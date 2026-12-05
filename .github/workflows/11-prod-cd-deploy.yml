@@ -1,0 +1,82 @@
+name: 11 CD Deploy ( PROD )
+
+# Run this workflow to, Deploy prebuilt Docker images from GHCR to AWS EC2
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to be deployed
+        required: true
+        type: string
+
+# prevent concurrent runs in the same deployment group
+concurrency:
+  group: todo-production-deployment
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Image Tag
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "Invalid image tag. Expected a full 40-character Git SHA."
+                exit 1
+          fi
+          echo "Deploying image tag: $IMAGE_TAG"
+          echo "Deploying branch: $DEPLOY_BRANCH"
+          echo "Deploying commit: $IMAGE_TAG"
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ubuntu
+          key: ${{ secrets.SSH_KEY }}
+          envs: IMAGE_TAG,GHCR_USERNAME,GHCR_TOKEN
+          script: |
+            set -e
+
+            echo "======================================"
+            echo "Starting production deployment"
+            echo "Image tag: $IMAGE_TAG"
+            echo "======================================"
+
+            cd /home/ubuntu/todo-app-deploy
+
+            # Login to private GitHub Container Registry
+            echo "$GHCR_TOKEN" | docker login ghcr.io \
+              -u "$GHCR_USERNAME" \
+              --password-stdin
+
+            # Update image tag
+            echo "IMAGE_TAG=$IMAGE_TAG" > .env
+
+            # Validate Compose configuration
+            docker compose -f docker-compose.prod.yml config -q
+
+            # Pull selected images
+            docker compose -f docker-compose.prod.yml pull
+
+            # remove existing running container (not needed, here needed to keep both approach of deployment)
+            docker rm todo-frontend
+            docker rm todo-backend
+
+            # Deploy pulled images without building
+            docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans
+
+            # Display running containers
+            docker compose -f docker-compose.prod.yml ps
+
+            echo "Deployment completed for $IMAGE_TAG"
