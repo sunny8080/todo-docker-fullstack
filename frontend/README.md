@@ -30,7 +30,7 @@ The app is served at <http://localhost:5173> with hot reload. See the root [READ
 docker build \
   --build-arg VITE_BED_URL=https://api.example.com \
   -t todo-frontend .
-docker run --rm -p 5173:80 todo-frontend
+docker run --rm -p 5173:80 --name todo-frontend todo-frontend
 ```
 
 Open <http://localhost:5173>. The API must allow the deployed frontend origin through CORS. The URL is public and must not include credentials or secrets. For the coordinated AWS and GHCR deployment steps, see the root [README](../README.md).
